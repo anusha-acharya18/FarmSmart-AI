@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmSmart AI | Language Translator</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f7f2;
+            color: #26352a;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        header {
+            background: #245c36;
+            color: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            font-size: 27px;
+            margin: 18px 0 8px;
+        }
+
+        header p {
+            color: #e1eee3;
+            line-height: 1.5;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            margin-bottom: 22px;
+        }
+
+        h2 {
+            color: #245c36;
+            font-size: 21px;
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 9px;
+            color: #344b39;
+        }
+
+        select,
+        textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccd8ce;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+            margin-bottom: 20px;
+            background: white;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .language-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        button {
+            background: #245c36;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 22px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #194629;
+        }
+
+        .translate-button {
+            width: 100%;
+            margin-top: 3px;
+        }
+
+        .copy-button {
+            background: #477c53;
+            margin-top: 15px;
+        }
+
+        .error {
+            background: #fff0ee;
+            color: #a32d22;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .result-box {
+            background: #f4f8f3;
+            border: 1px solid #dce9dc;
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 120px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .original-text {
+            color: #68766c;
+            background: #f8faf7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .service-info {
+            background: #edf6ed;
+            color: #245c36;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .note {
+            color: #68766c;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 18px;
+        }
+
+        footer {
+            text-align: center;
+            color: #78847a;
+            font-size: 13px;
+            padding: 20px 0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 14px;
+            }
+
+            header h1 {
+                font-size: 23px;
+            }
+
+            .language-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <a href="{{ url_for('dashboard') }}" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+        <h1>🌐 FarmSmart AI Language Translator</h1>
+
+        <p>
+            Translate farming information and everyday text
+            into different languages to support communication
+            with farmers.
+        </p>
+    </header>
+
+    <section class="card">
+
+        <h2>Translate Your Text</h2>
+
+        <form method="POST" action="{{ url_for('translator.translate') }}">
+
+            <div class="language-grid">
+
+                <div>
+                    <label for="source_language">Translate From</label>
+
+                    <select name="source_language" id="source_language" required>
+                        {% for language in languages.keys() %}
+                            <option
+                                value="{{ language }}"
+                                {% if source_language == language %}selected{% endif %}
+                            >
+                                {{ language }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="target_language">Translate To</label>
+
+                    <select name="target_language" id="target_language" required>
+                        {% for language in languages.keys() %}
+                            <option
+                                value="{{ language }}"
+                                {% if target_language == language %}selected{% endif %}
+                            >
+                                {{ language }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+            </div>
+
+            <label for="text">Enter Your Text</label>
+
+            <textarea
+                id="text"
+                name="text"
+                placeholder="Enter the text you want to translate..."
+                required
+            >{{ original_text or '' }}</textarea>
+
+            <button type="submit" class="translate-button">
+                Translate Text
+            </button>
+
+        </form>
+
+        <p class="note">
+            Supports 21 languages, including English, Kannada,
+            Hindi, Tamil, Telugu, Malayalam and more.
+        </p>
+
+    </section>
+
+    {% if error %}
+        <div class="error" role="alert">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    {% if translated_text %}
+
+        <section class="card">
+
+            <h2>Translation Result</h2>
+
+            {% if translation_source %}
+                <div class="service-info">
+                    <strong>Translation service:</strong>
+                    {{ translation_source }}
+                </div>
+            {% endif %}
+
+            <label>Original Text</label>
+
+            <div class="original-text">{{ original_text }}</div>
+
+            <label>Translated Text</label>
+
+            <div class="result-box" id="translationResult">{{ translated_text }}</div>
+
+            <button
+                type="button"
+                class="copy-button"
+                onclick="copyTranslation()"
+            >
+                Copy Translation
+            </button>
+
+            <p id="copyMessage" class="note" aria-live="polite"></p>
+
+            <p class="note">
+                AI translations may not always preserve the exact meaning.
+                Please verify important agricultural instructions
+                before taking action.
+            </p>
+
+        </section>
+
+    {% endif %}
+
+    <footer>
+        FarmSmart AI | Smart Farming Support System
+        <br>
+        Team ROYAL NEXUS
+    </footer>
+
+</div>
+
+<script>
+    function copyTranslation() {
+        const result = document.getElementById("translationResult");
+        const message = document.getElementById("copyMessage");
+
+        if (!result || !message) {
+            return;
+        }
+
+        const text = result.innerText;
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(() => {
+                    message.textContent =
+                        "Translation copied successfully!";
+                })
+                .catch(() => {
+                    fallbackCopy(text, message);
+                });
+        } else {
+            fallbackCopy(text, message);
+        }
+    }
+
+    function fallbackCopy(text, message) {
+        const temporary = document.createElement("textarea");
+
+        temporary.value = text;
+        temporary.style.position = "fixed";
+        temporary.style.opacity = "0";
+
+        document.body.appendChild(temporary);
+        temporary.select();
+
+        try {
+            const copied = document.execCommand("copy");
+
+            message.textContent = copied
+                ? "Translation copied successfully!"
+                : "Unable to copy. Please select and copy manually.";
+
+        } catch (error) {
+            message.textContent =
+                "Unable to copy. Please select and copy manually.";
+        }
+
+        document.body.removeChild(temporary);
+    }
+</script>
+
+</body>
+</html>

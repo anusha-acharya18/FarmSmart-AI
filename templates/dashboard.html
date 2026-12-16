@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard | FarmSmart AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body { margin: 0; background: #f5f8f4; }
+        .dashboard-header {
+            background: #245c36; color: white; padding: 20px 7%;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .dashboard-header h2, .dashboard-header a { color: white; }
+        .dashboard-header a { text-decoration: none; }
+        .container { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
+        .welcome, .section-card, .crop-card {
+            background: white; padding: 22px; border-radius: 12px; margin-bottom: 22px;
+        }
+        h1, h2, h3, h4 { color: #245c36; }
+        input, select, textarea {
+            display: block; width: 100%; padding: 12px; margin: 10px 0 16px;
+            border: 1px solid #ccc; border-radius: 7px; box-sizing: border-box; font: inherit;
+        }
+        button, .market-button {
+            background: #28643b; color: white; border: none; padding: 12px 18px;
+            border-radius: 7px; cursor: pointer; text-decoration: none;
+            display: inline-block; font: inherit;
+        }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .market-button { margin-top: 12px; }
+        .flash-message {
+            background: #e5f5e8; color: #245c36; padding: 12px;
+            border-radius: 7px; margin-bottom: 15px;
+        }
+        .feature-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
+        }
+        .feature-card {
+            background: white; padding: 20px; border-radius: 12px;
+            border: 1px solid #e5ece6; min-width: 0;
+        }
+        .feature-card h3 { margin-top: 0; }
+        .feature-link {
+            display: inline-block; margin-top: 12px; padding: 10px 15px;
+            background: #28643b; color: white; text-decoration: none; border-radius: 7px;
+        }
+        .feature-link:hover, button:hover, .market-button:hover { background: #194b2a; }
+        .recommendation-result, .prediction-result, .tool-result {
+            margin-top: 14px; padding: 14px; background: #eaf5ec;
+            border-radius: 8px; color: #245c36; display: none; overflow-wrap: anywhere;
+        }
+        .recommendation-result p, .prediction-result p, .tool-result p { margin: 7px 0; }
+        .recommendation-button, .prediction-button { margin-top: 12px; }
+        .prediction-table-wrapper { overflow-x: auto; margin-top: 12px; }
+        .prediction-table { width: 100%; border-collapse: collapse; background: white; }
+        .prediction-table th, .prediction-table td {
+            border: 1px solid #d5e3d7; padding: 9px; text-align: left;
+        }
+        .prediction-table th { background: #dcefe0; }
+        .prediction-details {
+            margin-top: 12px; padding: 12px; background: white; border-radius: 8px;
+        }
+        .tool-card {
+            margin-top: 16px; padding: 16px; background: #f8fbf8;
+            border: 1px solid #e1ebe2; border-radius: 9px;
+        }
+        .tool-card h3 { margin-top: 0; }
+        .tool-card label { display: block; font-weight: 600; margin-top: 10px; }
+        .tool-card button { margin-top: 5px; }
+        .tool-error { color: #b42318; margin-top: 10px; }
+        .tool-success { color: #245c36; }
+        .voice-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+        footer { text-align: center; padding: 25px; color: #666; }
+        @media (max-width: 600px) {
+            .dashboard-header { padding: 16px 5%; }
+            .container { margin: 20px auto; padding: 0 14px; }
+            .welcome, .section-card, .crop-card { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="dashboard-header">
+    <h2>🌾 FarmSmart AI</h2>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</header>
+
+<main class="container">
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="flash-message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<section class="welcome">
+    <h1>Welcome, {{ farmer_name }}! 👋</h1>
+    <p>Your smart farming journey starts here.</p>
+</section>
+
+<section class="section-card">
+    <h2>🌱 Add Your Crop Information</h2>
+    <form action="{{ url_for('add_crop') }}" method="POST">
+        <label for="crop_name">Crop Name</label>
+        <input type="text" id="crop_name" name="crop_name"
+               placeholder="Example: Tomato" required>
+
+        <label for="quantity">Quantity (kg)</label>
+        <input type="number" id="quantity" name="quantity"
+               placeholder="Enter quantity in kg" min="0.01" step="any" required>
+
+        <label for="quality">Crop Quality</label>
+        <select id="quality" name="quality" required>
+            <option value="">Select quality</option>
+            <option value="Grade A">Grade A</option>
+            <option value="Grade B">Grade B</option>
+            <option value="Grade C">Grade C</option>
+        </select>
+
+        <label for="location">Your Location</label>
+        <input type="text" id="location" name="location"
+               placeholder="Enter your village or town" required>
+
+        <button type="submit">Save Crop Information</button>
+    </form>
+</section>
+
+<section class="section-card">
+    <h2>📦 Your Saved Crops</h2>
+    {% if crops %}
+        {% for crop in crops %}
+        <div class="crop-card">
+            <h3>🌾 {{ crop.crop_name }}</h3>
+            <p><strong>Quantity:</strong> {{ crop.quantity_kg }} kg</p>
+            <p><strong>Quality:</strong> {{ crop.quality }}</p>
+            <p><strong>Location:</strong> {{ crop.location }}</p>
+
+            <a class="market-button"
+               href="{{ url_for('market_comparison', crop_id=crop.id) }}">
+                📊 Compare Market Prices
+            </a>
+
+            <div>
+                <button type="button" class="recommendation-button"
+                    data-crop-id="{{ crop.id }}"
+                    data-recommendation-url="{{ url_for('api_selling_recommendation', crop_id=crop.id) }}">
+                    🤖 Get Selling Recommendation
+                </button>
+                <div id="recommendation-{{ crop.id }}"
+                     class="recommendation-result" aria-live="polite"></div>
+            </div>
+
+            <div>
+                <button type="button" class="prediction-button"
+                    data-crop-id="{{ crop.id }}"
+                    data-prediction-url="{{ url_for('api_price_prediction', crop_id=crop.id) }}">
+                    🔮 Predict Future Crop Prices
+                </button>
+                <div id="prediction-{{ crop.id }}"
+                     class="prediction-result" aria-live="polite"></div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>You haven't added any crops yet. Add your first crop above!</p>
+    {% endif %}
+</section>
+</main>
+<section class="section-card">
+    <h2>🚀 FarmSmart AI Features</h2>
+
+    <div class="feature-grid">
+
+        <div class="feature-card">
+            <h3>📊 Market Comparison</h3>
+            <p>Compare crop prices across available markets.</p>
+        </div>
+
+        <div class="feature-card">
+            <h3>💰 Net Profit Calculator</h3>
+            <p>Estimate crop revenue, expenses and net profit.</p>
+            <button type="button" class="feature-link"
+                    onclick="showTool('profitTool')">
+                Open Calculator
+            </button>
+        </div>
+
+        <div class="feature-card">
+            <h3>🤖 AI Selling Recommendations</h3>
+            <p>Get suggestions based on available price trends.</p>
+        </div>
+
+        <div class="feature-card">
+            <h3>🔮 AI Future Price Prediction</h3>
+            <p>Compare models to estimate future crop prices using historical market data.</p>
+        </div>
+
+        <div class="feature-card">
+            <h3>🚚 Storage and Transportation</h3>
+            <p>Estimate transportation and storage expenses.</p>
+            <button type="button" class="feature-link"
+                    onclick="showTool('logisticsTool')">
+                Calculate Logistics Cost
+            </button>
+        </div>
+
+        <div class="feature-card">
+            <h3>🎙️ Voice Assistant</h3>
+            <p>Use voice input and listen to text in your preferred language.</p>
+            <button type="button" class="feature-link"
+                    onclick="showTool('voiceTool')">
+                Open Voice Assistant
+            </button>
+        </div>
+
+        <div class="feature-card">
+            <h3>🌦️ Weather Advisor</h3>
+            <p>Check current weather conditions, rainfall, forecasts and farming alerts.</p>
+            <a class="feature-link" href="{{ url_for('weather.weather') }}">
+                Check Weather
+            </a>
+        </div>
+
+        <div class="feature-card">
+            <h3>🌐 Language Translator</h3>
+            <p>Translate farming information and everyday text into different languages.</p>
+            <a class="feature-link" href="{{ url_for('translator.translate') }}">
+                Translate Text
+            </a>
+        </div>
+
+        <div class="feature-card">
+            <h3>🩺 Crop Disease Detection</h3>
+            <p>Upload a crop leaf image to identify possible diseases and receive guidance.</p>
+            <a class="feature-link" href="{{ url_for('disease.disease_detection') }}">
+                Detect Crop Disease
+            </a>
+        </div>
+
+    </div>
+</section>
+
+<!-- NET PROFIT CALCULATOR -->
+
+<section class="section-card tool-card" id="profitTool" style="display:none;">
+    <h2>💰 Net Profit Calculator</h2>
+    <p>Calculate estimated crop revenue after transportation and storage expenses.</p>
+
+    <form id="profitCalculatorForm">
+        <label for="profitQuantity">Crop Quantity (kg)</label>
+        <input type="number" id="profitQuantity" name="quantity_kg"
+               min="0.01" step="any" placeholder="Example: 1000" required>
+
+        <label for="profitPrice">Market Price (₹ per quintal)</label>
+        <input type="number" id="profitPrice" name="price_per_quintal"
+               min="0" step="any" placeholder="Example: 2500" required>
+
+        <label for="profitTransport">Transportation Cost (₹)</label>
+        <input type="number" id="profitTransport" name="transport_cost"
+               min="0" step="any" placeholder="Example: 500" required>
+
+        <label for="profitStorage">Storage Cost (₹)</label>
+        <input type="number" id="profitStorage" name="storage_cost"
+               min="0" step="any" placeholder="Example: 300" required>
+
+        <button type="submit" id="profitSubmitButton">
+            Calculate Net Profit
+        </button>
+    </form>
+
+    <div id="profitResult" class="tool-result" aria-live="polite">
+        <h3>Calculation Results</h3>
+        <p>Gross Revenue: ₹<strong id="grossRevenue"></strong></p>
+        <p>Total Expenses: ₹<strong id="totalExpenses"></strong></p>
+        <p>Net Profit: ₹<strong id="netProfit"></strong></p>
+        <p>Profit Margin: <strong id="profitMargin"></strong>%</p>
+        <h3 id="profitStatus"></h3>
+        <p id="profitMessage"></p>
+    </div>
+
+    <p id="profitError" class="tool-error" role="alert"></p>
+</section>
+
+<!-- STORAGE AND TRANSPORTATION -->
+
+<section class="section-card tool-card" id="logisticsTool" style="display:none;">
+    <h2>🚚 Storage and Transportation Calculator</h2>
+    <p>Estimate the transportation and storage costs for your crop.</p>
+
+    <form id="logisticsForm">
+        <label for="logisticsQuantity">Crop Quantity (kg)</label>
+        <input type="number" id="logisticsQuantity" name="quantity_kg"
+               min="0.01" step="any" placeholder="Example: 1000" required>
+
+        <label for="logisticsDistance">Transportation Distance (km)</label>
+        <input type="number" id="logisticsDistance" name="distance_km"
+               min="0" step="any" placeholder="Example: 50" required>
+
+        <label for="transportRate">Transport Rate (₹ per km)</label>
+        <input type="number" id="transportRate" name="transport_rate_per_km"
+               min="0" step="any" placeholder="Example: 15" required>
+
+        <label for="storageRate">Storage Cost (₹ per kg)</label>
+        <input type="number" id="storageRate" name="storage_cost_per_kg"
+               min="0" step="any" placeholder="Example: 2" required>
+
+        <button type="submit" id="logisticsSubmitButton">
+            Calculate Logistics Cost
+        </button>
+    </form>
+
+    <div id="logisticsResult" class="tool-result" aria-live="polite">
+        <h3>Logistics Cost Results</h3>
+        <p>Transportation Cost: ₹<strong id="transportResult"></strong></p>
+        <p>Storage Cost: ₹<strong id="storageResult"></strong></p>
+        <p>Total Logistics Cost: ₹<strong id="totalLogistics"></strong></p>
+    </div>
+
+    <p id="logisticsError" class="tool-error" role="alert"></p>
+</section>
+<!-- VOICE ASSISTANT -->
+
+<section class="section-card tool-card" id="voiceTool" style="display:none;">
+    <h2>🎙️ FarmSmart AI Voice Assistant</h2>
+    <p>Speak or type your farming message and listen to the text response.</p>
+
+    <label for="voiceLanguage">Select Language</label>
+    <select id="voiceLanguage">
+        <option value="English">English</option>
+        <option value="Kannada">Kannada</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Tamil">Tamil</option>
+        <option value="Telugu">Telugu</option>
+        <option value="Malayalam">Malayalam</option>
+    </select>
+
+    <label for="voiceText">Your Message</label>
+    <textarea id="voiceText" rows="4"
+              placeholder="Type your message here..."></textarea>
+
+    <div class="voice-controls">
+        <button type="button" id="startVoiceButton">🎤 Start Speaking</button>
+        <button type="button" id="processVoiceButton">Process Message</button>
+        <button type="button" id="speakVoiceButton">🔊 Read Aloud</button>
+        <button type="button" id="stopVoiceButton">Stop Speaking</button>
+    </div>
+
+    <div id="voiceResult" class="tool-result" aria-live="polite"></div>
+    <p id="voiceError" class="tool-error" role="alert"></p>
+</section>
+
+</main>
+
+<footer>
+    <h3>Technology That Works for Farmers</h3>
+    <p>FarmSmart AI – Smarter Decisions. Stronger Farming Communities.</p>
+    <p>© 2026 FarmSmart AI | Team ROYAL NEXUS</p>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // SHOW AND HIDE FEATURE TOOLS
+
+    window.showTool = function (toolId) {
+        const toolIds = ["profitTool", "logisticsTool", "voiceTool"];
+
+        toolIds.forEach(function (id) {
+            const element = document.getElementById(id);
+            element.style.display = id === toolId ? "block" : "none";
+        });
+
+        document.getElementById(toolId).scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    };
+
+
+    // AI SELLING RECOMMENDATION
+
+    document.querySelectorAll(".recommendation-button").forEach(function (button) {
+
+        button.addEventListener("click", async function () {
+
+            const cropId = button.dataset.cropId;
+            const resultBox = document.getElementById("recommendation-" + cropId);
+
+            resultBox.style.display = "block";
+            resultBox.textContent = "Analyzing available historical market prices...";
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.recommendationUrl, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin"
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Request failed.");
+                }
+
+                resultBox.replaceChildren();
+
+                if (data.status === "insufficient_data") {
+                    const heading = document.createElement("strong");
+                    heading.textContent = "More Market Data Needed";
+
+                    const message = document.createElement("p");
+                    message.textContent = data.recommendation ||
+                        "More market price records are needed.";
+
+                    const reason = document.createElement("p");
+                    reason.textContent = data.reason || "";
+
+                    resultBox.append(heading, message, reason);
+                    return;
+                }
+
+                if (data.status !== "success") {
+                    throw new Error(data.message || "Recommendation unavailable.");
+                }
+
+                const heading = document.createElement("strong");
+                heading.textContent = "Selling Recommendation";
+                resultBox.appendChild(heading);
+
+                const details = [
+                    ["Crop", data.crop_name],
+                    ["Trend", data.trend],
+                    ["Suggestion", data.recommendation],
+                    ["Reason", data.reason],
+                    ["Previous Average", data.previous_average],
+                    ["Recent Average", data.recent_average],
+                    ["Price Change", data.price_change_percent + "%"],
+                    ["Observations", data.observations_available]
+                ];
+
+                details.forEach(function (item) {
+                    const paragraph = document.createElement("p");
+                    const label = document.createElement("strong");
+
+                    label.textContent = item[0] + ": ";
+                    paragraph.appendChild(label);
+                    paragraph.appendChild(
+                        document.createTextNode(item[1] ?? "Not available")
+                    );
+
+                    resultBox.appendChild(paragraph);
+                });
+
+                const note = document.createElement("small");
+                note.textContent = data.disclaimer ||
+                    "Based on available historical market data. This is guidance, not a guaranteed price forecast.";
+
+                resultBox.appendChild(note);
+
+            } catch (error) {
+                console.error("Recommendation error:", error);
+                resultBox.textContent = error.message ||
+                    "Unable to contact the server. Please try again.";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+
+
+    // AI FUTURE PRICE PREDICTION
+
+    document.querySelectorAll(".prediction-button").forEach(function (button) {
+
+        button.addEventListener("click", async function () {
+
+            const cropId = button.dataset.cropId;
+            const resultBox = document.getElementById("prediction-" + cropId);
+
+            resultBox.style.display = "block";
+            resultBox.textContent =
+                "Analyzing historical market prices and comparing prediction models...";
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.predictionUrl, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    credentials: "same-origin"
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Prediction request failed.");
+                }
+
+                if (!data.forecast || data.forecast.status !== "success") {
+                    throw new Error(
+                        data.forecast?.message ||
+                        data.message ||
+                        "Future price prediction is not available."
+                    );
+                }
+
+                const forecast = data.forecast;
+                const backtesting = data.backtesting || {};
+
+                resultBox.replaceChildren();
+
+                const heading = document.createElement("h3");
+                heading.textContent = "AI Future Price Prediction";
+                resultBox.appendChild(heading);
+
+                const summary = [
+                    ["Crop", forecast.crop_name],
+                    [
+                        "Latest Average Market Price",
+                        forecast.latest_market_price !== undefined
+                            ? "₹" + Number(forecast.latest_market_price).toFixed(2) +
+                              " per quintal"
+                            : "Not available"
+                    ],
+                    [
+                        "Forecast Period",
+                        forecast.forecast_days !== undefined
+                            ? forecast.forecast_days + " days"
+                            : "Not available"
+                    ],
+                    ["Historical Observations", forecast.observations_available]
+                ];
+
+                summary.forEach(function (item) {
+                    const paragraph = document.createElement("p");
+                    const label = document.createElement("strong");
+
+                    label.textContent = item[0] + ": ";
+                    paragraph.appendChild(label);
+                    paragraph.appendChild(
+                        document.createTextNode(item[1] ?? "Not available")
+                    );
+                    resultBox.appendChild(paragraph);
+                });
+
+                const tableHeading = document.createElement("h4");
+                tableHeading.textContent = "Forecast Model Comparison";
+                resultBox.appendChild(tableHeading);
+
+                const collections = [
+                    forecast.model_comparison,
+                    forecast.models,
+                    forecast.model_results,
+                    forecast.predictions,
+                    backtesting.model_comparison,
+                    backtesting.models
+                ];
+
+                let modelRows = null;
+
+                for (const collection of collections) {
+                    if (Array.isArray(collection) && collection.length) {
+                        modelRows = collection;
+                        break;
+                    }
+
+                    if (collection && typeof collection === "object" &&
+                        Object.keys(collection).length) {
+                        modelRows = Object.entries(collection).map(function (entry) {
+                            if (entry[1] && typeof entry[1] === "object") {
+                                return { model: entry[0], ...entry[1] };
+                            }
+                            return { model: entry[0], prediction: entry[1] };
+                        });
+                        break;
+                    }
+                }
+
+                if (modelRows) {
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "prediction-table-wrapper";
+
+                    const table = document.createElement("table");
+                    table.className = "prediction-table";
+
+                    const columns = Array.from(new Set(
+                        modelRows.flatMap(row => Object.keys(row))
+                    ));
+
+                    const thead = document.createElement("thead");
+                    const headerRow = document.createElement("tr");
+
+                    columns.forEach(function (column) {
+                        const th = document.createElement("th");
+                        th.textContent = column.replaceAll("_", " ")
+                            .replace(/\b\w/g, letter => letter.toUpperCase());
+                        headerRow.appendChild(th);
+                    });
+
+                    thead.appendChild(headerRow);
+                    table.appendChild(thead);
+
+                    const tbody = document.createElement("tbody");
+
+                    modelRows.forEach(function (row) {
+                        const tr = document.createElement("tr");
+
+                        columns.forEach(function (column) {
+                            const td = document.createElement("td");
+                            const value = row[column];
+
+                            td.textContent =
+                                value !== null && typeof value === "object"
+                                    ? JSON.stringify(value)
+                                    : (value === undefined ? "—" : String(value));
+
+                            tr.appendChild(td);
+                        });
+
+                        tbody.appendChild(tr);
+                    });
+
+                    table.appendChild(tbody);
+                    wrapper.appendChild(table);
+                    resultBox.appendChild(wrapper);
+
+                } else {
+                    const message = document.createElement("p");
+                    message.textContent =
+                        "Forecast generated successfully. Detailed model comparison data was not provided by the API.";
+                    resultBox.appendChild(message);
+                }
+
+                if (backtesting && typeof backtesting === "object" &&
+                    Object.keys(backtesting).length) {
+
+                    const backtestHeading = document.createElement("h4");
+                    backtestHeading.textContent = "Model Backtesting Information";
+                    resultBox.appendChild(backtestHeading);
+
+                    const detailsBox = document.createElement("div");
+                    detailsBox.className = "prediction-details";
+
+                    Object.entries(backtesting).forEach(function (entry) {
+                        const paragraph = document.createElement("p");
+                        const label = document.createElement("strong");
+
+                        label.textContent = entry[0].replaceAll("_", " ") + ": ";
+                        paragraph.appendChild(label);
+
+                        const value = entry[1] !== null &&
+                            typeof entry[1] === "object"
+                                ? JSON.stringify(entry[1])
+                                : String(entry[1] ?? "Not available");
+
+                        paragraph.appendChild(document.createTextNode(value));
+                        detailsBox.appendChild(paragraph);
+                    });
+
+                    resultBox.appendChild(detailsBox);
+                }
+
+                const note = document.createElement("small");
+                note.textContent = forecast.disclaimer ||
+                    data.disclaimer ||
+                    "Predictions are estimates based on available historical market data. Actual market prices may differ.";
+
+                resultBox.appendChild(note);
+
+            } catch (error) {
+                console.error("Prediction error:", error);
+                resultBox.textContent = error.message ||
+                    "Unable to contact the server. Please try again.";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
+// NET PROFIT CALCULATOR
+
+    const profitForm = document.getElementById("profitCalculatorForm");
+    const profitResult = document.getElementById("profitResult");
+
+    if (profitForm && profitResult) {
+        profitForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const submitButton = profitForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            const quantity = Number(
+                profitForm.querySelector('[name="quantity_kg"]')?.value
+            );
+
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+                profitResult.style.display = "block";
+                profitResult.textContent =
+                    "Quantity must be greater than zero.";
+                return;
+            }
+
+            const formData = new FormData(profitForm);
+
+            // Send both names for compatibility with the backend.
+            formData.set("quantity_kg", String(quantity));
+            formData.set("quantity", String(quantity));
+
+            profitResult.style.display = "block";
+            profitResult.textContent = "Calculating net profit...";
+
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const response = await fetch("/calculate_profit", {
+                    method: "POST",
+                    body: formData,
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(
+                        data.message || data.error ||
+                        "Unable to calculate net profit."
+                    );
+                }
+
+                profitResult.replaceChildren();
+
+                const heading = document.createElement("h3");
+                heading.textContent = "Net Profit Calculation";
+                profitResult.appendChild(heading);
+
+                const details = [
+                    ["Quantity", Number(data.quantity_kg ?? quantity).toFixed(2) + " kg"],
+                    ["Gross Revenue", "₹" + Number(data.gross_revenue).toFixed(2)],
+                    ["Total Expenses", "₹" + Number(data.total_expenses).toFixed(2)],
+                    ["Net Profit", "₹" + Number(data.net_profit).toFixed(2)],
+                    ["Profit Margin", Number(data.profit_margin_percentage).toFixed(2) + "%"]
+                ];
+
+                details.forEach(function (item) {
+                    const paragraph = document.createElement("p");
+                    const label = document.createElement("strong");
+
+                    label.textContent = item[0] + ": ";
+                    paragraph.appendChild(label);
+                    paragraph.appendChild(
+                        document.createTextNode(item[1])
+                    );
+
+                    profitResult.appendChild(paragraph);
+                });
+
+                if (data.message) {
+                    const message = document.createElement("p");
+                    message.textContent = data.message;
+                    profitResult.appendChild(message);
+                }
+
+            } catch (error) {
+                console.error("Profit calculator error:", error);
+                profitResult.textContent =
+                    error.message || "Something went wrong. Please try again.";
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+    }
+
+
+    // TRANSPORTATION AND STORAGE CALCULATOR
+
+    const logisticsForm = document.getElementById("logisticsForm");
+    const logisticsResult = document.getElementById("logisticsResult");
+
+    if (logisticsForm && logisticsResult) {
+        logisticsForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const submitButton = logisticsForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            logisticsResult.style.display = "block";
+            logisticsResult.textContent = "Calculating logistics expenses...";
+
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const response = await fetch("/calculate_logistics", {
+                    method: "POST",
+                    body: new FormData(logisticsForm),
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(
+                        data.message || data.error ||
+                        "Unable to calculate logistics expenses."
+                    );
+                }
+
+                logisticsResult.replaceChildren();
+
+                const heading = document.createElement("h3");
+                heading.textContent = "Logistics Cost Summary";
+                logisticsResult.appendChild(heading);
+
+                const details = [
+                    ["Transportation Cost", data.transport_cost],
+                    ["Storage Cost", data.storage_cost],
+                    ["Total Logistics Cost", data.total_logistics_cost]
+                ];
+
+                details.forEach(function (item) {
+                    const paragraph = document.createElement("p");
+                    const label = document.createElement("strong");
+
+                    label.textContent = item[0] + ": ";
+                    paragraph.appendChild(label);
+                    paragraph.appendChild(
+                        document.createTextNode(
+                            "₹" + Number(item[1]).toFixed(2)
+                        )
+                    );
+
+                    logisticsResult.appendChild(paragraph);
+                });
+
+            } catch (error) {
+                console.error("Logistics calculator error:", error);
+                logisticsResult.textContent =
+                    error.message || "Something went wrong. Please try again.";
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+    }
+
+
+    // VOICE ASSISTANT
+
+    const voiceLanguage = document.getElementById("voiceLanguage");
+    const voiceText = document.getElementById("voiceText");
+    const voiceResult = document.getElementById("voiceResult");
+    const voiceError = document.getElementById("voiceError");
+
+    const startVoiceButton = document.getElementById("startVoiceButton");
+    const processVoiceButton = document.getElementById("processVoiceButton");
+    const speakVoiceButton = document.getElementById("speakVoiceButton");
+    const stopVoiceButton = document.getElementById("stopVoiceButton");
+
+    const languageCodes = {
+        English: "en-IN",
+        Kannada: "kn-IN",
+        Hindi: "hi-IN",
+        Tamil: "ta-IN",
+        Telugu: "te-IN",
+        Malayalam: "ml-IN"
+    };
+
+    let recognition = null;
+
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function () {
+            voiceError.textContent = "";
+            voiceResult.textContent = "Listening... Please speak now.";
+            startVoiceButton.disabled = true;
+        };
+
+        recognition.onresult = function (event) {
+            const transcript = event.results[0][0].transcript;
+            voiceText.value = transcript;
+            voiceResult.textContent = "Speech captured successfully.";
+        };
+
+        recognition.onerror = function (event) {
+            voiceError.textContent =
+                "Microphone error: " + event.error +
+                ". Please check microphone permission and try again.";
+        };
+
+        recognition.onend = function () {
+            startVoiceButton.disabled = false;
+        };
+
+    } else {
+        startVoiceButton.disabled = true;
+        voiceError.textContent =
+            "Speech recognition is not supported in this browser. Please use a supported browser.";
+    }
+
+
+    // UPDATE SPEECH LANGUAGE
+
+    if (voiceLanguage) {
+        voiceLanguage.addEventListener("change", function () {
+            if (recognition) {
+                recognition.lang =
+                    languageCodes[voiceLanguage.value] || "en-IN";
+            }
+
+            voiceError.textContent = "";
+        });
+    }
+
+
+    // START SPEAKING
+
+    if (startVoiceButton) {
+        startVoiceButton.addEventListener("click", function () {
+            if (!recognition) {
+                voiceError.textContent =
+                    "Speech recognition is not supported in this browser.";
+                return;
+            }
+
+            try {
+                recognition.lang =
+                    languageCodes[voiceLanguage.value] || "en-IN";
+
+                recognition.start();
+
+            } catch (error) {
+                voiceError.textContent =
+                    "Unable to start listening. Please try again.";
+            }
+        });
+    }
+
+
+    // PROCESS VOICE MESSAGE
+
+    if (processVoiceButton) {
+        processVoiceButton.addEventListener("click", async function () {
+            const message = voiceText.value.trim();
+            const language = voiceLanguage.value;
+
+            if (!message) {
+                voiceError.textContent =
+                    "Please speak or type a farming message first.";
+                return;
+            }
+
+            voiceError.textContent = "";
+            voiceResult.textContent = "Processing your message...";
+            processVoiceButton.disabled = true;
+
+            try {
+                const response = await fetch("/voice/process", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({
+                        text: message,
+                        language: language
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(
+                        data.message || "Unable to process your message."
+                    );
+                }
+
+                voiceResult.textContent =
+                    data.message || data.recognized_text ||
+                    "Your message was processed successfully.";
+
+            } catch (error) {
+                console.error("Voice processing error:", error);
+                voiceError.textContent =
+                    error.message || "Unable to process your message.";
+            } finally {
+                processVoiceButton.disabled = false;
+            }
+        });
+    }
+
+
+    // READ ALOUD
+
+    if (speakVoiceButton) {
+        speakVoiceButton.addEventListener("click", async function () {
+            const message = voiceResult.textContent.trim();
+            const language = voiceLanguage.value;
+
+            if (!message) {
+                voiceError.textContent =
+                    "Please process a message before using Read Aloud.";
+                return;
+            }
+
+            voiceError.textContent = "";
+            speakVoiceButton.disabled = true;
+
+            try {
+                const response = await fetch("/voice/respond", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify({
+                        message: message,
+                        language: language
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(
+                        data.message || "Unable to prepare the voice response."
+                    );
+                }
+
+                const textToSpeak = data.text || data.message;
+
+                if (!textToSpeak) {
+                    throw new Error("No response text is available.");
+                }
+
+                if (!("speechSynthesis" in window)) {
+                    throw new Error(
+                        "Text-to-speech is not supported in this browser."
+                    );
+                }
+
+                window.speechSynthesis.cancel();
+
+                const utterance =
+                    new SpeechSynthesisUtterance(textToSpeak);
+
+                utterance.lang =
+                    data.language_code ||
+                    languageCodes[language] ||
+                    "en-IN";
+
+                utterance.onend = function () {
+                    speakVoiceButton.disabled = false;
+                };
+
+                utterance.onerror = function () {
+                    speakVoiceButton.disabled = false;
+                    voiceError.textContent =
+                        "Unable to read the response aloud.";
+                };
+
+                window.speechSynthesis.speak(utterance);
+
+            } catch (error) {
+                console.error("Read aloud error:", error);
+                voiceError.textContent =
+                    error.message || "Unable to read the response aloud.";
+                speakVoiceButton.disabled = false;
+            }
+        });
+    }
+
+
+    // STOP SPEAKING
+
+    if (stopVoiceButton) {
+        stopVoiceButton.addEventListener("click", function () {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (error) {
+                    // Recognition may already be stopped.
+                }
+            }
+
+            startVoiceButton.disabled = false;
+            speakVoiceButton.disabled = false;
+            voiceResult.textContent = "Speech stopped.";
+        });
+    }
+
+});
+</script>
+</body>
+</html>

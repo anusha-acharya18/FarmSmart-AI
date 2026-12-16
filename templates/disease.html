@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Disease Detection | FarmSmart AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f7f1;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000018;
+        }
+
+        h1 {
+            color: #24733b;
+            text-align: center;
+        }
+
+        p {
+            color: #555;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            background: #24733b;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #18582b;
+        }
+
+        button:disabled {
+            background: #888;
+            cursor: wait;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            display: none;
+            margin: 20px auto;
+            border-radius: 8px;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 18px;
+            background: #eef8ee;
+            border-left: 5px solid #24733b;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .error {
+            background: #fff0f0;
+            border-left-color: #d33;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color: #24733b;
+            text-decoration: none;
+        }
+
+        .back:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Crop Disease Detection</h1>
+
+    <p>
+        Upload a photograph of your crop leaf.
+        FarmSmart AI will analyze it and identify possible diseases.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('disease.disease_detection') }}"
+          enctype="multipart/form-data"
+          id="diseaseForm">
+
+        <label for="crop_name">Crop Name</label>
+
+        <input type="text"
+               id="crop_name"
+               name="crop_name"
+               placeholder="Example: Tomato"
+               required>
+
+        <label for="leaf_image">Upload Leaf Image</label>
+
+        <input type="file"
+               id="leaf_image"
+               name="leaf_image"
+               accept="image/png,image/jpeg,image/webp"
+               required>
+
+        <img id="preview" alt="Selected leaf preview">
+
+        <button type="submit" id="detectButton">
+            Detect Disease
+        </button>
+
+    </form>
+
+    {% if result %}
+    <div class="result">
+        <h3>Detection Result</h3>
+        {{ result }}
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="result error">
+        <h3>Detection Error</h3>
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <a class="back" href="/">Back to Dashboard</a>
+
+</div>
+
+<script>
+    const imageInput = document.getElementById("leaf_image");
+    const preview = document.getElementById("preview");
+    const form = document.getElementById("diseaseForm");
+    const button = document.getElementById("detectButton");
+
+    imageInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = "block";
+        } else {
+            preview.style.display = "none";
+        }
+
+    });
+
+    form.addEventListener("submit", function () {
+
+        if (!form.checkValidity()) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Analyzing Image... Please Wait";
+
+    });
+</script>
+
+</body>
+</html>

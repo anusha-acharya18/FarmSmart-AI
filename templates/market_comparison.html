@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Comparison | FarmSmart AI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            margin: 0;
+            background: #f5f8f4;
+        }
+
+        .header {
+            background: #245c36;
+            color: white;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        h1, h2 {
+            color: #245c36;
+        }
+
+        .crop-info {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .notice {
+            background: #fff4d6;
+            color: #805600;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 22px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #e8f2e9;
+            color: #245c36;
+        }
+
+        .best-price {
+            color: #18753a;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            color: #666;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 25px;
+            background: #28643b;
+            color: white;
+            padding: 12px 20px;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <h2>🌾 FarmSmart AI</h2>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </header>
+
+    <main class="container">
+
+        <h1>📊 AI-Powered Market Comparison</h1>
+
+        <p>Compare available market prices for your crop.</p>
+
+        <section class="crop-info">
+
+            <h2>🌱 Your Crop Details</h2>
+
+            <p><strong>Crop:</strong> {{ crop.crop_name }}</p>
+            <p><strong>Quantity:</strong> {{ crop.quantity_kg }} kg</p>
+            <p><strong>Quality:</strong> {{ crop.quality }}</p>
+            <p><strong>Location:</strong> {{ crop.location }}</p>
+
+        </section>
+
+        {% if comparison %}
+
+            {% if comparison[0].is_demo %}
+                <div class="notice">
+                    ⚠️ These are illustrative demo prices, not live market prices.
+                    Verify actual prices before making a selling decision.
+                </div>
+            {% endif %}
+
+            <section class="table-container">
+
+                <h2>Available Market Prices</h2>
+
+                <p>
+                    Total market records:
+                    <strong>{{ comparison|length }}</strong>
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Market</th>
+                            <th>Location</th>
+                            <th>Price per Quintal</th>
+                            <th>Data Date</th>
+                            <th>Data Type</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for market in comparison %}
+
+                            <tr>
+                                <td>{{ market.market_name }}</td>
+
+                                <td>
+                                    {{ market.location or "Not available" }}
+                                </td>
+
+                                <td class="{% if loop.first %}best-price{% endif %}">
+                                    ₹{{ "%.2f"|format(market.price_per_quintal|float) }}
+
+                                    {% if loop.first %}
+                                        ⭐ Highest listed price
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ market.arrival_date or "Not available" }}
+                                </td>
+
+                                <td>
+                                    {% if market.is_demo %}
+                                        Demo
+                                    {% else %}
+                                        Recorded data
+                                    {% endif %}
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </section>
+
+            <div class="crop-info">
+
+                <h2>💡 Market Insight</h2>
+
+                <p>
+                    {{ comparison[0].market_name }} has the highest
+                    listed price in this comparison.
+                </p>
+
+                <p>
+                    This is a price comparison only. Transportation,
+                    storage expenses and other costs must be considered
+                    before choosing a market.
+                </p>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-message">
+
+                <h2>No Market Prices Available</h2>
+
+                <p>
+                    No recorded market prices are available for
+                    {{ crop.crop_name }} yet.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <a class="back-button" href="{{ url_for('dashboard') }}">
+            ← Back to Dashboard
+        </a>
+
+    </main>
+
+    <footer>
+        <p>FarmSmart AI – Smarter Decisions. Stronger Farming Communities.</p>
+        <p>© 2026 FarmSmart AI | Team ROYAL NEXUS</p>
+    </footer>
+
+</body>
+</html>
